@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AttendQR — Registro de docente</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #1a3f8f;
+    --primary-light: #2856c3;
+    --accent: #e8b923;
+    --bg-dark: #0d1b3e;
+    --text-muted: #6b7ea3;
+    --border: #dde3f0;
+    --success: #198754;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    background: #f4f7ff;
+  }
+
+  .top-bar {
+    background: linear-gradient(135deg, #0d1b3e, #1a3f8f);
+    padding: 1rem 2rem;
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .top-bar .logo {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), #f0c93a);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 0.9rem; color: var(--bg-dark);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+  }
+  .top-bar .brand {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 800; font-size: 1.2rem; color: white;
+  }
+  .top-bar .brand span { color: var(--accent); }
+  .top-bar .back-link {
+    margin-left: auto; color: rgba(255,255,255,0.7);
+    text-decoration: none; font-size: 0.875rem; font-weight: 500;
+    transition: color 0.2s;
+  }
+  .top-bar .back-link:hover { color: white; }
+
+  .page-wrapper {
+    max-width: 700px; margin: 2rem auto; padding: 0 1.5rem 3rem;
+  }
+  .page-header { text-align: center; margin-bottom: 2rem; }
+  .page-header h1 {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 1.8rem; font-weight: 800; color: var(--bg-dark); margin-bottom: 0.4rem;
+  }
+  .page-header p { color: var(--text-muted); font-size: 0.95rem; }
+
+  .step-bar {
+    display: flex; align-items: center; justify-content: center;
+    gap: 0; margin-bottom: 2.5rem;
+  }
+  .step {
+    display: flex; flex-direction: column; align-items: center; gap: 0.3rem;
+    position: relative;
+  }
+  .step-circle {
+    width: 36px; height: 36px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.875rem;
+    border: 2px solid var(--border); background: white; color: var(--text-muted);
+    transition: all 0.3s; z-index: 1;
+  }
+  .step.active .step-circle { border-color: var(--primary); background: var(--primary); color: white; }
+  .step.done .step-circle { border-color: var(--success); background: var(--success); color: white; }
+  .step-label { font-size: 0.72rem; color: var(--text-muted); font-weight: 500; text-align: center; }
+  .step.active .step-label { color: var(--primary); font-weight: 600; }
+  .step-line { flex: 1; height: 2px; background: var(--border); min-width: 50px; transition: background 0.3s; }
+  .step-line.done { background: var(--success); }
+
+  .card-form {
+    background: white; border-radius: 18px; border: 1px solid var(--border);
+    padding: 2rem 2.5rem;
+    box-shadow: 0 4px 24px rgba(26,63,143,0.06);
+  }
+  .section-title {
+    font-size: 1rem; font-weight: 700; color: var(--bg-dark);
+    margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;
+  }
+  .section-icon {
+    width: 30px; height: 30px; border-radius: 8px;
+    background: #eef2ff; display: flex; align-items: center;
+    justify-content: center; font-size: 1rem; flex-shrink: 0;
+  }
+
+  .form-label { font-size: 0.85rem; font-weight: 600; color: #1a2e5a; margin-bottom: 0.4rem; }
+  .form-control, .form-select {
+    border: 1.5px solid var(--border); border-radius: 10px;
+    padding: 0.7rem 1rem; font-size: 0.9rem; color: #1a2e5a;
+    transition: all 0.2s;
+  }
+  .form-control:focus, .form-select:focus {
+    border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(40,86,195,0.1); outline: none;
+  }
+  .form-control.is-valid { border-color: var(--success); }
+  .form-control.is-invalid { border-color: #dc3545; }
+
+  .pwd-strength { margin-top: 0.4rem; }
+  .strength-bar { height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
+  .strength-fill { height: 100%; border-radius: 2px; transition: width 0.3s, background 0.3s; width: 0%; }
+  .strength-label { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.3rem; }
+
+  .btn-primary-custom {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+    border: none; border-radius: 10px; padding: 0.8rem 2rem;
+    font-weight: 700; font-size: 0.95rem; color: white;
+    transition: all 0.2s; box-shadow: 0 4px 16px rgba(26,63,143,0.25);
+  }
+  .btn-primary-custom:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(26,63,143,0.35); color: white; }
+  .btn-secondary-custom {
+    border: 1.5px solid var(--border); border-radius: 10px;
+    padding: 0.8rem 2rem; font-weight: 600; font-size: 0.95rem;
+    color: var(--text-muted); background: white; transition: all 0.2s;
+  }
+  .btn-secondary-custom:hover { border-color: var(--primary); color: var(--primary); }
+
+  .foto-upload {
+    border: 2px dashed var(--border); border-radius: 14px;
+    padding: 2rem; text-align: center; cursor: pointer;
+    transition: all 0.2s; background: #f8faff;
+  }
+  .foto-upload:hover { border-color: var(--primary-light); background: #eef2ff; }
+  .foto-upload .upload-icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+  .foto-upload p { color: var(--text-muted); font-size: 0.875rem; margin: 0; }
+  .foto-upload input { display: none; }
+  .foto-preview { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary-light); display: none; margin: 0 auto 0.5rem; }
+
+  .step-content { display: none; }
+  .step-content.active { display: block; }
+
+  .success-screen {
+    text-align: center; padding: 2rem 0;
+  }
+  .success-icon {
+    width: 80px; height: 80px; border-radius: 50%;
+    background: linear-gradient(135deg, #d4edda, #a8e6bc);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2.5rem; margin: 0 auto 1.5rem;
+    animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  @keyframes popIn { 0%{transform:scale(0)} 100%{transform:scale(1)} }
+  .success-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 1.6rem; font-weight: 800; color: var(--bg-dark); margin-bottom: 0.5rem;
+  }
+  .success-msg { color: var(--text-muted); margin-bottom: 2rem; }
+
+  .form-text { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.3rem; }
+  .required-star { color: #dc3545; margin-left: 2px; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="logo">AQ</div>
+  <div class="brand">Attend<span>QR</span></div>
+  <a href="login.html" class="back-link">← Volver al inicio</a>
+</div>
+
+<div class="page-wrapper">
+  <div class="page-header">
+    <h1>Registro de docente</h1>
+    <p>Completa los datos para crear tu cuenta en el sistema AttendQR</p>
+  </div>
+
+  <!-- Barra de pasos -->
+  <div class="step-bar" id="stepBar">
+    <div class="step active" id="step-ind-1">
+      <div class="step-circle">1</div>
+      <div class="step-label">Datos personales</div>
+    </div>
+    <div class="step-line" id="line-1"></div>
+    <div class="step" id="step-ind-2">
+      <div class="step-circle">2</div>
+      <div class="step-label">Datos académicos</div>
+    </div>
+    <div class="step-line" id="line-2"></div>
+    <div class="step" id="step-ind-3">
+      <div class="step-circle">3</div>
+      <div class="step-label">Cuenta y acceso</div>
+    </div>
+  </div>
+
+  <div class="card-form">
+
+    <!-- PASO 1: Datos personales -->
+    <div class="step-content active" id="content-1">
+      <div class="section-title">
+        <div class="section-icon">👤</div>
+        Información personal
+      </div>
+      <div class="mb-3 text-center">
+        <div class="foto-upload" id="fotoZone" onclick="document.getElementById('fotoInput').click()">
+          <img class="foto-preview" id="fotoPreview" alt="Foto">
+          <div class="upload-icon" id="uploadIcon">📷</div>
+          <p id="uploadText">Haz clic para subir tu foto de perfil<br><small>JPG, PNG — máx. 2MB</small></p>
+          <input type="file" id="fotoInput" accept="image/*">
+        </div>
+      </div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Nombres<span class="required-star">*</span></label>
+          <input type="text" class="form-control" id="nombres" placeholder="Ej: María Elena" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Apellidos<span class="required-star">*</span></label>
+          <input type="text" class="form-control" id="apellidos" placeholder="Ej: Torres Ramos">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">DNI<span class="required-star">*</span></label>
+          <input type="text" class="form-control" id="dni" placeholder="8 dígitos" maxlength="8">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Teléfono</label>
+          <input type="tel" class="form-control" id="telefono" placeholder="Ej: 987654321">
+        </div>
+        <div class="col-12">
+          <label class="form-label">Correo electrónico<span class="required-star">*</span></label>
+          <input type="email" class="form-control" id="email" placeholder="docente@institutoaoe.edu.pe">
+        </div>
+      </div>
+      <div class="d-flex justify-content-end mt-4">
+        <button class="btn btn-primary-custom" onclick="nextStep(1)">Siguiente →</button>
+      </div>
+    </div>
+
+    <!-- PASO 2: Datos académicos -->
+    <div class="step-content" id="content-2">
+      <div class="section-title">
+        <div class="section-icon">🎓</div>
+        Información académica
+      </div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Carrera / Área<span class="required-star">*</span></label>
+          <select class="form-select" id="carrera">
+            <option value="">Seleccionar...</option>
+            <option>Computación e Informática</option>
+            <option>Administración de Empresas</option>
+            <option>Contabilidad</option>
+            <option>Enfermería Técnica</option>
+            <option>Electricidad Industrial</option>
+            <option>Mecánica de Producción</option>
+            <option>Diseño Gráfico</option>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Nivel académico</label>
+          <select class="form-select" id="nivel">
+            <option>Licenciado(a)</option>
+            <option>Magíster</option>
+            <option>Doctor(a)</option>
+            <option>Ingeniero(a)</option>
+            <option>Bachiller</option>
+          </select>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Especialidad / Título profesional</label>
+          <input type="text" class="form-control" id="especialidad" placeholder="Ej: Ing. de Sistemas">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Tipo de contrato</label>
+          <select class="form-select" id="contrato">
+            <option>Tiempo completo</option>
+            <option>Tiempo parcial</option>
+            <option>Por horas</option>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Código de docente<span class="required-star">*</span></label>
+          <input type="text" class="form-control" id="codDocente" placeholder="Ej: DOC-2024-001">
+          <div class="form-text">Este código te asigna la coordinación académica.</div>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Cursos que dictas</label>
+          <div class="row g-2" id="cursosCheck">
+            <div class="col-6"><div class="form-check"><input class="form-check-input" type="checkbox" id="c1"><label class="form-check-label" for="c1" style="font-size:0.875rem">Algoritmos y Estructura de Datos</label></div></div>
+            <div class="col-6"><div class="form-check"><input class="form-check-input" type="checkbox" id="c2"><label class="form-check-label" for="c2" style="font-size:0.875rem">Programación Web</label></div></div>
+            <div class="col-6"><div class="form-check"><input class="form-check-input" type="checkbox" id="c3"><label class="form-check-label" for="c3" style="font-size:0.875rem">Base de Datos</label></div></div>
+            <div class="col-6"><div class="form-check"><input class="form-check-input" type="checkbox" id="c4"><label class="form-check-label" for="c4" style="font-size:0.875rem">Redes y Comunicaciones</label></div></div>
+            <div class="col-6"><div class="form-check"><input class="form-check-input" type="checkbox" id="c5"><label class="form-check-label" for="c5" style="font-size:0.875rem">Matemática Aplicada</label></div></div>
+            <div class="col-6"><div class="form-check"><input class="form-check-input" type="checkbox" id="c6"><label class="form-check-label" for="c6" style="font-size:0.875rem">Java / POO</label></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="d-flex justify-content-between mt-4">
+        <button class="btn btn-secondary-custom" onclick="prevStep(2)">← Anterior</button>
+        <button class="btn btn-primary-custom" onclick="nextStep(2)">Siguiente →</button>
+      </div>
+    </div>
+
+    <!-- PASO 3: Cuenta y acceso -->
+    <div class="step-content" id="content-3">
+      <div class="section-title">
+        <div class="section-icon">🔐</div>
+        Credenciales de acceso
+      </div>
+      <div class="row g-3">
+        <div class="col-12">
+          <label class="form-label">Nombre de usuario<span class="required-star">*</span></label>
+          <input type="text" class="form-control" id="username" placeholder="Ej: mtorres o tu DNI">
+          <div class="form-text">Solo letras minúsculas, números y guiones. Mín. 4 caracteres.</div>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Contraseña<span class="required-star">*</span></label>
+          <input type="password" class="form-control" id="newpwd" placeholder="Mín. 8 caracteres" oninput="checkStrength(this.value)">
+          <div class="pwd-strength">
+            <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+            <div class="strength-label" id="strengthLabel">Ingresa una contraseña</div>
+          </div>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Confirmar contraseña<span class="required-star">*</span></label>
+          <input type="password" class="form-control" id="confirmpwd" placeholder="Repite tu contraseña">
+        </div>
+        <div class="col-12">
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" id="terminos" required>
+            <label class="form-check-label" for="terminos" style="font-size:0.875rem">
+              Acepto los <a href="#" style="color:var(--primary-light)">Términos y Condiciones</a> del sistema AttendQR
+            </label>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="notifs">
+            <label class="form-check-label" for="notifs" style="font-size:0.875rem">
+              Quiero recibir reportes de asistencia por correo
+            </label>
+          </div>
+        </div>
+      </div>
+      <div id="reg-error" class="alert alert-danger mt-3" style="border-radius:10px;font-size:0.875rem;display:none"></div>
+      <div class="d-flex justify-content-between mt-4">
+        <button class="btn btn-secondary-custom" onclick="prevStep(3)">← Anterior</button>
+        <button class="btn btn-primary-custom" onclick="registrar()">
+          <span id="regBtnText">Crear cuenta</span>
+          <span id="regSpinner" class="spinner-border spinner-border-sm ms-2 d-none"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- PASO 4: Éxito -->
+    <div class="step-content" id="content-4">
+      <div class="success-screen">
+        <div class="success-icon">✅</div>
+        <div class="success-title">¡Cuenta creada exitosamente!</div>
+        <p class="success-msg">Ya puedes ingresar al sistema AttendQR con tus credenciales. <br>El coordinador académico activará tu cuenta en 24 horas.</p>
+        <a href="login.html" class="btn btn-primary-custom">Ir al inicio de sesión</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  let currentStep = 1;
+
+  // Vista previa de foto
+  document.getElementById('fotoInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const preview = document.getElementById('fotoPreview');
+      preview.src = ev.target.result;
+      preview.style.display = 'block';
+      document.getElementById('uploadIcon').style.display = 'none';
+      document.getElementById('uploadText').style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function nextStep(from) {
+    if (!validateStep(from)) return;
+    setStep(from + 1);
+  }
+  function prevStep(from) { setStep(from - 1); }
+
+  function setStep(n) {
+    document.querySelectorAll('.step-content').forEach(el => el.classList.remove('active'));
+    document.getElementById('content-' + n).classList.add('active');
+    document.querySelectorAll('.step').forEach((el, i) => {
+      el.classList.remove('active', 'done');
+      if (i + 1 < n) el.classList.add('done');
+      if (i + 1 === n) el.classList.add('active');
+    });
+    document.querySelectorAll('.step-line').forEach((el, i) => {
+      el.classList.toggle('done', i + 1 < n);
+    });
+    currentStep = n;
+  }
+
+  function validateStep(step) {
+    if (step === 1) {
+      const nombres = document.getElementById('nombres').value.trim();
+      const apellidos = document.getElementById('apellidos').value.trim();
+      const dni = document.getElementById('dni').value.trim();
+      const email = document.getElementById('email').value.trim();
+      if (!nombres || !apellidos || !dni || !email) {
+        alert('Completa los campos obligatorios (*)'); return false;
+      }
+      if (dni.length !== 8 || isNaN(dni)) { alert('El DNI debe tener 8 dígitos.'); return false; }
+      if (!email.includes('@')) { alert('Ingresa un correo válido.'); return false; }
+    }
+    if (step === 2) {
+      if (!document.getElementById('carrera').value) { alert('Selecciona una carrera.'); return false; }
+      if (!document.getElementById('codDocente').value.trim()) { alert('Ingresa tu código de docente.'); return false; }
+    }
+    return true;
+  }
+
+  function checkStrength(pwd) {
+    const fill = document.getElementById('strengthFill');
+    const label = document.getElementById('strengthLabel');
+    let score = 0;
+    if (pwd.length >= 8) score++;
+    if (/[A-Z]/.test(pwd)) score++;
+    if (/[0-9]/.test(pwd)) score++;
+    if (/[^A-Za-z0-9]/.test(pwd)) score++;
+    const levels = [
+      { w: '0%', c: 'transparent', t: 'Ingresa una contraseña' },
+      { w: '25%', c: '#dc3545', t: '⚠️ Débil' },
+      { w: '50%', c: '#fd7e14', t: '🔸 Regular' },
+      { w: '75%', c: '#ffc107', t: '🔶 Buena' },
+      { w: '100%', c: '#198754', t: '✅ Muy fuerte' },
+    ];
+    const l = levels[pwd.length === 0 ? 0 : Math.min(score, 4)];
+    fill.style.width = l.w;
+    fill.style.background = l.c;
+    label.textContent = l.t;
+  }
+
+  function registrar() {
+    const user = document.getElementById('username').value.trim();
+    const pwd = document.getElementById('newpwd').value;
+    const confirm = document.getElementById('confirmpwd').value;
+    const terminos = document.getElementById('terminos').checked;
+    const errEl = document.getElementById('reg-error');
+
+    errEl.style.display = 'none';
+
+    if (!user || user.length < 4) { errEl.textContent = 'El usuario debe tener mínimo 4 caracteres.'; errEl.style.display = 'block'; return; }
+    if (pwd.length < 8) { errEl.textContent = 'La contraseña debe tener mínimo 8 caracteres.'; errEl.style.display = 'block'; return; }
+    if (pwd !== confirm) { errEl.textContent = 'Las contraseñas no coinciden.'; errEl.style.display = 'block'; return; }
+    if (!terminos) { errEl.textContent = 'Debes aceptar los términos y condiciones.'; errEl.style.display = 'block'; return; }
+
+    const btnText = document.getElementById('regBtnText');
+    const spinner = document.getElementById('regSpinner');
+    btnText.textContent = 'Creando cuenta...';
+    spinner.classList.remove('d-none');
+
+    setTimeout(() => {
+      setStep(4);
+    }, 1500);
+  }
+</script>
+</body>
+</html>

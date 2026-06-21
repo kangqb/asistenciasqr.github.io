@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AttendQR — Gestión de alumnos</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #1a3f8f;
+    --primary-light: #2856c3;
+    --accent: #e8b923;
+    --bg-dark: #0d1b3e;
+    --text-muted: #6b7ea3;
+    --border: #dde3f0;
+    --sidebar-w: 240px;
+    --success-color: #198754;
+    --warning-color: #dc6f0a;
+    --danger-color: #dc3545;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; background: #f4f7ff; display: flex; min-height: 100vh; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: var(--sidebar-w); background: linear-gradient(180deg, #0d1b3e 0%, #1a3f8f 100%);
+    min-height: 100vh; padding: 1.5rem 1rem; display: flex; flex-direction: column;
+    position: fixed; top: 0; left: 0; z-index: 100;
+  }
+  .sidebar-logo {
+    display: flex; align-items: center; gap: 0.75rem;
+    margin-bottom: 2.5rem; padding: 0 0.5rem;
+  }
+  .logo-badge {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), #f0c93a);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 0.85rem; color: var(--bg-dark);
+    font-family: 'Plus Jakarta Sans', sans-serif; flex-shrink: 0;
+  }
+  .logo-text { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 1.1rem; color: white; }
+  .logo-text span { color: var(--accent); }
+
+  .nav-section { font-size: 0.68rem; color: rgba(255,255,255,0.4); font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase; padding: 0 0.5rem; margin-bottom: 0.5rem; margin-top: 1rem; }
+  .nav-item {
+    display: flex; align-items: center; gap: 0.6rem;
+    padding: 0.65rem 0.75rem; border-radius: 10px; text-decoration: none;
+    color: rgba(255,255,255,0.65); font-size: 0.875rem; font-weight: 500;
+    transition: all 0.2s; margin-bottom: 0.2rem;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.1); color: white; }
+  .nav-item.active { background: rgba(255,255,255,0.15); color: white; font-weight: 600; }
+  .nav-icon { font-size: 1rem; width: 20px; text-align: center; }
+
+  .sidebar-footer {
+    margin-top: auto; border-top: 1px solid rgba(255,255,255,0.1);
+    padding-top: 1rem;
+  }
+  .user-mini {
+    display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem;
+  }
+  .user-avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: rgba(232,185,35,0.2); border: 1px solid rgba(232,185,35,0.4);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; font-weight: 700; color: var(--accent);
+  }
+  .user-name { color: rgba(255,255,255,0.85); font-size: 0.8rem; font-weight: 600; }
+  .user-role { color: rgba(255,255,255,0.45); font-size: 0.7rem; }
+
+  /* MAIN */
+  .main-content { margin-left: var(--sidebar-w); flex: 1; }
+
+  .top-navbar {
+    background: white; border-bottom: 1px solid var(--border);
+    padding: 1rem 2rem; display: flex; align-items: center; gap: 1rem;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .page-title { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 1.2rem; color: var(--bg-dark); }
+  .breadcrumb-nav { font-size: 0.8rem; color: var(--text-muted); margin-top: 1px; }
+  .breadcrumb-nav a { color: var(--primary-light); text-decoration: none; }
+
+  .content-body { padding: 2rem; }
+
+  /* CARDS DE ESTADÍSTICA */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 2rem; }
+  .stat-card {
+    background: white; border-radius: 14px; border: 1px solid var(--border);
+    padding: 1.25rem 1.5rem;
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .stat-icon {
+    width: 46px; height: 46px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center; font-size: 1.4rem; flex-shrink: 0;
+  }
+  .stat-num { font-size: 1.5rem; font-weight: 800; color: var(--bg-dark); line-height: 1; }
+  .stat-label { font-size: 0.75rem; color: var(--text-muted); font-weight: 500; margin-top: 2px; }
+
+  /* FILTROS Y HERRAMIENTAS */
+  .toolbar {
+    background: white; border-radius: 14px; border: 1px solid var(--border);
+    padding: 1.25rem 1.5rem; display: flex; align-items: center; gap: 1rem;
+    margin-bottom: 1.5rem; flex-wrap: wrap;
+  }
+  .search-box {
+    flex: 1; min-width: 220px; position: relative;
+  }
+  .search-box input {
+    width: 100%; padding: 0.6rem 1rem 0.6rem 2.5rem;
+    border: 1.5px solid var(--border); border-radius: 10px;
+    font-size: 0.875rem; color: #1a2e5a;
+    transition: all 0.2s;
+  }
+  .search-box input:focus { border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(40,86,195,0.1); outline: none; }
+  .search-icon { position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); font-size: 0.9rem; }
+  .filter-select {
+    padding: 0.6rem 0.9rem; border: 1.5px solid var(--border); border-radius: 10px;
+    font-size: 0.875rem; color: #1a2e5a; background: white; min-width: 150px;
+    cursor: pointer; transition: border-color 0.2s;
+  }
+  .filter-select:focus { border-color: var(--primary-light); outline: none; }
+  .btn-add {
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    border: none; border-radius: 10px; padding: 0.65rem 1.25rem;
+    font-weight: 700; font-size: 0.875rem; color: white; cursor: pointer;
+    white-space: nowrap; transition: all 0.2s; box-shadow: 0 2px 8px rgba(26,63,143,0.25);
+  }
+  .btn-add:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(26,63,143,0.35); }
+  .btn-export {
+    border: 1.5px solid var(--border); border-radius: 10px; padding: 0.6rem 1.1rem;
+    font-size: 0.875rem; font-weight: 600; color: var(--text-muted); background: white;
+    cursor: pointer; transition: all 0.2s; white-space: nowrap;
+  }
+  .btn-export:hover { border-color: var(--primary); color: var(--primary); }
+
+  /* TABLA */
+  .table-card {
+    background: white; border-radius: 14px; border: 1px solid var(--border); overflow: hidden;
+  }
+  .table-header {
+    padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .table-title { font-weight: 700; color: var(--bg-dark); font-size: 0.95rem; }
+  .count-badge {
+    background: #eef2ff; color: var(--primary-light);
+    border-radius: 20px; padding: 0.2rem 0.7rem;
+    font-size: 0.78rem; font-weight: 700;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    background: #f8faff; padding: 0.85rem 1rem;
+    text-align: left; font-size: 0.75rem; font-weight: 700;
+    color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  tbody tr { border-bottom: 1px solid #f0f3fb; transition: background 0.15s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f8faff; }
+  tbody td { padding: 0.9rem 1rem; font-size: 0.875rem; color: #2a3a5e; vertical-align: middle; }
+
+  .alumno-cell { display: flex; align-items: center; gap: 0.75rem; }
+  .alumno-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.8rem; font-weight: 700; flex-shrink: 0;
+  }
+  .alumno-name { font-weight: 600; color: var(--bg-dark); font-size: 0.875rem; }
+  .alumno-code { font-size: 0.75rem; color: var(--text-muted); }
+
+  .badge-estado {
+    border-radius: 20px; padding: 0.25rem 0.75rem;
+    font-size: 0.75rem; font-weight: 700; white-space: nowrap;
+  }
+  .badge-activo { background: #d1f5e5; color: #0a6b3a; }
+  .badge-inactivo { background: #fde8e8; color: #9b1c1c; }
+  .badge-pendiente { background: #fff3cd; color: #7d5900; }
+
+  .btn-action {
+    border: none; background: none; padding: 0.3rem 0.5rem;
+    border-radius: 6px; cursor: pointer; font-size: 1rem;
+    transition: background 0.15s;
+  }
+  .btn-action:hover { background: #eef2ff; }
+
+  /* PAGINACIÓN */
+  .pagination-bar {
+    padding: 1rem 1.5rem; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: between;
+  }
+  .pag-info { color: var(--text-muted); font-size: 0.8rem; }
+  .pag-btns { display: flex; gap: 0.4rem; margin-left: auto; }
+  .pag-btn {
+    width: 32px; height: 32px; border-radius: 8px;
+    border: 1px solid var(--border); background: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.8rem; font-weight: 600; color: var(--text-muted);
+    cursor: pointer; transition: all 0.15s;
+  }
+  .pag-btn:hover, .pag-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(13,27,62,0.6);
+    z-index: 200; display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(2px); opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal-box {
+    background: white; border-radius: 18px; padding: 2rem;
+    width: 90%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+    transform: translateY(20px); transition: transform 0.2s;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+  .modal-overlay.open .modal-box { transform: translateY(0); }
+  .modal-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.3rem; font-weight: 800; color: var(--bg-dark); margin-bottom: 1.5rem; }
+  .modal-close { float: right; background: none; border: none; font-size: 1.3rem; cursor: pointer; color: var(--text-muted); margin-top: -4px; }
+  .form-label-m { font-size: 0.83rem; font-weight: 600; color: #1a2e5a; margin-bottom: 0.35rem; display: block; }
+  .form-control-m {
+    width: 100%; padding: 0.65rem 0.9rem; border: 1.5px solid var(--border);
+    border-radius: 10px; font-size: 0.9rem; color: #1a2e5a;
+    transition: all 0.2s; font-family: inherit;
+  }
+  .form-control-m:focus { border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(40,86,195,0.1); outline: none; }
+  .btn-save {
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    border: none; border-radius: 10px; padding: 0.75rem 1.75rem;
+    color: white; font-weight: 700; font-size: 0.95rem; cursor: pointer;
+    transition: all 0.2s; box-shadow: 0 4px 12px rgba(26,63,143,0.3);
+  }
+  .btn-save:hover { transform: translateY(-1px); }
+  .btn-cancel-m {
+    border: 1.5px solid var(--border); border-radius: 10px;
+    padding: 0.7rem 1.5rem; color: var(--text-muted);
+    background: white; font-weight: 600; cursor: pointer; font-size: 0.9rem;
+    transition: all 0.2s;
+  }
+  .btn-cancel-m:hover { border-color: var(--danger-color); color: var(--danger-color); }
+
+  .asistencia-mini { display: flex; gap: 2px; align-items: center; }
+  .dot-asist { width: 10px; height: 10px; border-radius: 2px; }
+  .dot-p { background: #0a6b3a; }
+  .dot-a { background: #dc3545; }
+  .dot-t { background: #fd7e14; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-badge">AQ</div>
+    <div class="logo-text">Attend<span>QR</span></div>
+  </div>
+  <div class="nav-section">Principal</div>
+  <a href="index.html" class="nav-item"><span class="nav-icon">🏠</span>Dashboard</a>
+  <a href="index.html#generar" class="nav-item"><span class="nav-icon">📱</span>Generar QR</a>
+  <div class="nav-section">Gestión</div>
+  <a href="alumnos.html" class="nav-item active"><span class="nav-icon">👥</span>Alumnos</a>
+  <a href="index.html#historial" class="nav-item"><span class="nav-icon">📋</span>Asistencia</a>
+  <a href="index.html#reportes" class="nav-item"><span class="nav-icon">📊</span>Reportes</a>
+  <div class="nav-section">Sistema</div>
+  <a href="#" class="nav-item"><span class="nav-icon">⚙️</span>Configuración</a>
+  <a href="login.html" class="nav-item"><span class="nav-icon">🚪</span>Cerrar sesión</a>
+  <div class="sidebar-footer">
+    <div class="user-mini">
+      <div class="user-avatar">MT</div>
+      <div>
+        <div class="user-name">María Torres</div>
+        <div class="user-role">Docente · Sistemas</div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main-content">
+  <div class="top-navbar">
+    <div>
+      <div class="page-title">👥 Gestión de Alumnos</div>
+      <div class="breadcrumb-nav"><a href="index.html">Dashboard</a> / Alumnos</div>
+    </div>
+    <div class="ms-auto d-flex align-items-center gap-2">
+      <span style="font-size:0.8rem; color:var(--text-muted)">Instituto Antenor Orrego Espinoza</span>
+    </div>
+  </div>
+
+  <div class="content-body">
+    <!-- STATS -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-icon" style="background:#eef2ff">👨‍🎓</div>
+        <div>
+          <div class="stat-num" id="totalCount">28</div>
+          <div class="stat-label">Total alumnos</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:#d1f5e5">✅</div>
+        <div>
+          <div class="stat-num" style="color:#0a6b3a" id="activosCount">24</div>
+          <div class="stat-label">Activos</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:#fde8e8">⚠️</div>
+        <div>
+          <div class="stat-num" style="color:#9b1c1c" id="riesgoCount">3</div>
+          <div class="stat-label">Con riesgo de ausencia</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:#fff3cd">🕐</div>
+        <div>
+          <div class="stat-num" style="color:#7d5900" id="tardanzasCount">5</div>
+          <div class="stat-label">Tardanzas esta semana</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOOLBAR -->
+    <div class="toolbar">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="Buscar alumno, código..." oninput="filtrarAlumnos()">
+      </div>
+      <select class="filter-select" id="filterCarrera" onchange="filtrarAlumnos()">
+        <option value="">Todas las secciones</option>
+        <option value="A">Sección A - Mañana</option>
+        <option value="B">Sección B - Tarde</option>
+        <option value="C">Sección C - Noche</option>
+      </select>
+      <select class="filter-select" id="filterEstado" onchange="filtrarAlumnos()">
+        <option value="">Todos los estados</option>
+        <option value="Activo">Activo</option>
+        <option value="Inactivo">Inactivo</option>
+        <option value="Pendiente">Pendiente</option>
+      </select>
+      <button class="btn-export" onclick="exportarLista()">⬇️ Exportar</button>
+      <button class="btn-add" onclick="abrirModal()">+ Agregar alumno</button>
+    </div>
+
+    <!-- TABLA -->
+    <div class="table-card">
+      <div class="table-header">
+        <div class="table-title">Lista de alumnos matriculados</div>
+        <div class="count-badge" id="countBadge">28 alumnos</div>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:40px"><input type="checkbox" id="selectAll" onchange="toggleAll(this)"></th>
+              <th>Alumno</th>
+              <th>Código</th>
+              <th>Sección</th>
+              <th>Asistencia</th>
+              <th>Estado</th>
+              <th style="text-align:right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="alumnosBody"></tbody>
+        </table>
+      </div>
+      <div class="pagination-bar">
+        <div class="pag-info" id="pagInfo">Mostrando 1-10 de 28 alumnos</div>
+        <div class="pag-btns ms-auto">
+          <button class="pag-btn" onclick="changePage(-1)">‹</button>
+          <button class="pag-btn active" id="pagBtn1" onclick="goPage(1)">1</button>
+          <button class="pag-btn" id="pagBtn2" onclick="goPage(2)">2</button>
+          <button class="pag-btn" id="pagBtn3" onclick="goPage(3)">3</button>
+          <button class="pag-btn" onclick="changePage(1)">›</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL AGREGAR/EDITAR -->
+<div class="modal-overlay" id="modalOverlay" onclick="cerrarModal(event)">
+  <div class="modal-box">
+    <div class="modal-title">
+      <span id="modalTitleText">➕ Agregar alumno</span>
+      <button class="modal-close" onclick="cerrarModal()">✕</button>
+    </div>
+    <div class="row g-3" id="modalForm">
+      <div class="col-6">
+        <label class="form-label-m">Nombres *</label>
+        <input type="text" class="form-control-m" id="mNombres" placeholder="Ej: Juan Carlos">
+      </div>
+      <div class="col-6">
+        <label class="form-label-m">Apellidos *</label>
+        <input type="text" class="form-control-m" id="mApellidos" placeholder="Ej: Quispe Mamani">
+      </div>
+      <div class="col-6">
+        <label class="form-label-m">Código de alumno *</label>
+        <input type="text" class="form-control-m" id="mCodigo" placeholder="Ej: 2024-0512">
+      </div>
+      <div class="col-6">
+        <label class="form-label-m">DNI</label>
+        <input type="text" class="form-control-m" id="mDni" placeholder="8 dígitos" maxlength="8">
+      </div>
+      <div class="col-6">
+        <label class="form-label-m">Sección</label>
+        <select class="form-control-m" id="mSeccion">
+          <option>A - Mañana</option>
+          <option>B - Tarde</option>
+          <option>C - Noche</option>
+        </select>
+      </div>
+      <div class="col-6">
+        <label class="form-label-m">Estado</label>
+        <select class="form-control-m" id="mEstado">
+          <option>Activo</option>
+          <option>Pendiente</option>
+          <option>Inactivo</option>
+        </select>
+      </div>
+      <div class="col-12">
+        <label class="form-label-m">Correo (opcional)</label>
+        <input type="email" class="form-control-m" id="mEmail" placeholder="alumno@gmail.com">
+      </div>
+      <div class="col-12">
+        <label class="form-label-m">Teléfono (opcional)</label>
+        <input type="tel" class="form-control-m" id="mTelefono" placeholder="9XXXXXXXX">
+      </div>
+    </div>
+    <div id="modal-err" class="alert alert-danger mt-3" style="border-radius:10px;font-size:0.875rem;display:none"></div>
+    <div class="d-flex gap-2 justify-content-end mt-4">
+      <button class="btn-cancel-m" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn-save" onclick="guardarAlumno()">
+        <span id="saveBtnText">Guardar alumno</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+const COLORES = ['#2856c3','#0a6b3a','#9b1c1c','#7d5900','#6f42c1','#0c7490','#b45309'];
+let alumnos = [
+  {id:1,nombres:'Luis',apellidos:'Quispe Mamani',codigo:'2023-0412',seccion:'A - Mañana',estado:'Activo',asist:[1,1,1,0,1,1,0,1,1,1]},
+  {id:2,nombres:'Ana',apellidos:'Torres Ramos',codigo:'2023-0415',seccion:'A - Mañana',estado:'Activo',asist:[1,1,0,1,1,1,1,0,1,1]},
+  {id:3,nombres:'Pedro',apellidos:'Flores Huanca',codigo:'2023-0418',seccion:'A - Mañana',estado:'Activo',asist:[1,0,0,1,1,0,1,1,0,1]},
+  {id:4,nombres:'María',apellidos:'Ccopa Villanueva',codigo:'2023-0421',seccion:'B - Tarde',estado:'Activo',asist:[1,1,1,1,1,1,1,1,1,1]},
+  {id:5,nombres:'Carlos',apellidos:'Mamani Quispe',codigo:'2023-0423',seccion:'A - Mañana',estado:'Activo',asist:[0,1,1,1,0,1,1,1,1,0]},
+  {id:6,nombres:'Sofía',apellidos:'Ramos Condori',codigo:'2023-0427',seccion:'B - Tarde',estado:'Activo',asist:[1,1,1,1,1,0,0,1,1,1]},
+  {id:7,nombres:'Jorge',apellidos:'Huanca Poma',codigo:'2023-0430',seccion:'C - Noche',estado:'Pendiente',asist:[0,0,1,0,1,0,1,0,0,1]},
+  {id:8,nombres:'Diana',apellidos:'Velásquez Cruz',codigo:'2023-0433',seccion:'A - Mañana',estado:'Activo',asist:[1,1,1,1,1,1,1,1,1,1]},
+  {id:9,nombres:'Ramiro',apellidos:'Apaza Ticona',codigo:'2023-0436',seccion:'B - Tarde',estado:'Activo',asist:[1,0,1,1,0,1,0,1,1,1]},
+  {id:10,nombres:'Lucía',apellidos:'Mendoza García',codigo:'2023-0439',seccion:'C - Noche',estado:'Activo',asist:[1,1,1,0,1,1,1,0,1,1]},
+  {id:11,nombres:'Bryan',apellidos:'Coayla Chura',codigo:'2023-0442',seccion:'A - Mañana',estado:'Inactivo',asist:[0,0,0,1,0,0,0,0,1,0]},
+  {id:12,nombres:'Yasmin',apellidos:'Flores Cahuana',codigo:'2023-0445',seccion:'B - Tarde',estado:'Activo',asist:[1,1,1,1,1,1,1,1,1,1]},
+  {id:13,nombres:'Erick',apellidos:'Mamani Tito',codigo:'2023-0448',seccion:'C - Noche',estado:'Activo',asist:[1,1,0,1,1,1,0,1,1,1]},
+  {id:14,nombres:'Verónica',apellidos:'Sucapuca Lazo',codigo:'2023-0451',seccion:'A - Mañana',estado:'Pendiente',asist:[0,1,1,0,1,1,0,1,1,0]},
+  {id:15,nombres:'José',apellidos:'Huarachi Cari',codigo:'2023-0454',seccion:'B - Tarde',estado:'Activo',asist:[1,1,1,1,0,1,1,1,0,1]},
+];
+let filtered = [...alumnos];
+let currentPage = 1;
+const PER_PAGE = 10;
+let editId = null;
+
+function getInitials(n, a) { return (n[0]||'') + (a[0]||''); }
+function getColor(id) { return COLORES[id % COLORES.length]; }
+function pct(asist) { return Math.round((asist.filter(v=>v===1).length / asist.length) * 100); }
+
+function renderTable() {
+  const body = document.getElementById('alumnosBody');
+  const start = (currentPage - 1) * PER_PAGE;
+  const page = filtered.slice(start, start + PER_PAGE);
+  body.innerHTML = page.map(a => {
+    const ini = getInitials(a.nombres, a.apellidos);
+    const color = getColor(a.id);
+    const p = pct(a.asist);
+    const estadoClass = a.estado === 'Activo' ? 'badge-activo' : a.estado === 'Inactivo' ? 'badge-inactivo' : 'badge-pendiente';
+    const dots = a.asist.slice(-8).map(v => `<div class="dot-asist ${v?'dot-p':'dot-a'}" title="${v?'Presente':'Ausente'}"></div>`).join('');
+    return `<tr>
+      <td><input type="checkbox" class="row-check"></td>
+      <td>
+        <div class="alumno-cell">
+          <div class="alumno-avatar" style="background:${color}22;color:${color}">${ini}</div>
+          <div>
+            <div class="alumno-name">${a.apellidos}, ${a.nombres}</div>
+            <div class="alumno-code">DNI: —</div>
+          </div>
+        </div>
+      </td>
+      <td><code style="background:#f0f4ff;padding:3px 8px;border-radius:6px;font-size:0.8rem;color:var(--primary)">${a.codigo}</code></td>
+      <td><span style="font-size:0.82rem;color:var(--text-muted)">${a.seccion}</span></td>
+      <td>
+        <div class="d-flex align-items-center gap-2">
+          <div class="asistencia-mini">${dots}</div>
+          <span style="font-size:0.8rem;font-weight:700;color:${p>=80?'#0a6b3a':p>=60?'#7d5900':'#9b1c1c'}">${p}%</span>
+        </div>
+      </td>
+      <td><span class="badge-estado ${estadoClass}">${a.estado}</span></td>
+      <td style="text-align:right">
+        <button class="btn-action" title="Ver detalle" onclick="alert('Detalle de ${a.nombres} ${a.apellidos}')">👁</button>
+        <button class="btn-action" title="Editar" onclick="editarAlumno(${a.id})">✏️</button>
+        <button class="btn-action" title="Eliminar" onclick="eliminarAlumno(${a.id})">🗑</button>
+      </td>
+    </tr>`;
+  }).join('');
+  document.getElementById('pagInfo').textContent = `Mostrando ${start+1}-${Math.min(start+PER_PAGE, filtered.length)} de ${filtered.length} alumnos`;
+  document.getElementById('countBadge').textContent = `${filtered.length} alumnos`;
+}
+
+function filtrarAlumnos() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const sec = document.getElementById('filterCarrera').value;
+  const est = document.getElementById('filterEstado').value;
+  filtered = alumnos.filter(a => {
+    const match = !q || (a.nombres+' '+a.apellidos+' '+a.codigo).toLowerCase().includes(q);
+    const matchSec = !sec || a.seccion.startsWith(sec);
+    const matchEst = !est || a.estado === est;
+    return match && matchSec && matchEst;
+  });
+  currentPage = 1;
+  renderTable();
+}
+
+function changePage(dir) {
+  const max = Math.ceil(filtered.length / PER_PAGE);
+  currentPage = Math.max(1, Math.min(max, currentPage + dir));
+  renderTable();
+}
+function goPage(n) { currentPage = n; renderTable(); }
+
+function toggleAll(cb) {
+  document.querySelectorAll('.row-check').forEach(c => c.checked = cb.checked);
+}
+
+function abrirModal(titulo='➕ Agregar alumno') {
+  editId = null;
+  document.getElementById('modalTitleText').textContent = titulo;
+  ['mNombres','mApellidos','mCodigo','mDni','mEmail','mTelefono'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('mSeccion').value = 'A - Mañana';
+  document.getElementById('mEstado').value = 'Activo';
+  document.getElementById('saveBtnText').textContent = 'Guardar alumno';
+  document.getElementById('modal-err').style.display = 'none';
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function editarAlumno(id) {
+  editId = id;
+  const a = alumnos.find(x => x.id === id);
+  if (!a) return;
+  document.getElementById('modalTitleText').textContent = '✏️ Editar alumno';
+  document.getElementById('mNombres').value = a.nombres;
+  document.getElementById('mApellidos').value = a.apellidos;
+  document.getElementById('mCodigo').value = a.codigo;
+  document.getElementById('mSeccion').value = a.seccion;
+  document.getElementById('mEstado').value = a.estado;
+  document.getElementById('saveBtnText').textContent = 'Actualizar alumno';
+  document.getElementById('modal-err').style.display = 'none';
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function cerrarModal(e) {
+  if (e && e.target !== document.getElementById('modalOverlay')) return;
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+function guardarAlumno() {
+  const nombres = document.getElementById('mNombres').value.trim();
+  const apellidos = document.getElementById('mApellidos').value.trim();
+  const codigo = document.getElementById('mCodigo').value.trim();
+  const errEl = document.getElementById('modal-err');
+  errEl.style.display = 'none';
+  if (!nombres || !apellidos || !codigo) {
+    errEl.textContent = 'Completa los campos obligatorios (*)';
+    errEl.style.display = 'block';
+    return;
+  }
+  if (editId) {
+    const idx = alumnos.findIndex(a => a.id === editId);
+    if (idx !== -1) {
+      alumnos[idx].nombres = nombres;
+      alumnos[idx].apellidos = apellidos;
+      alumnos[idx].codigo = codigo;
+      alumnos[idx].seccion = document.getElementById('mSeccion').value;
+      alumnos[idx].estado = document.getElementById('mEstado').value;
+    }
+  } else {
+    const newId = alumnos.length + 1;
+    alumnos.push({
+      id: newId, nombres, apellidos, codigo,
+      seccion: document.getElementById('mSeccion').value,
+      estado: document.getElementById('mEstado').value,
+      asist: [0,0,0,0,0,0,0,0,0,0]
+    });
+    document.getElementById('totalCount').textContent = alumnos.length;
+  }
+  filtered = [...alumnos];
+  renderTable();
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+function eliminarAlumno(id) {
+  if (!confirm('¿Eliminar este alumno del sistema?')) return;
+  alumnos = alumnos.filter(a => a.id !== id);
+  filtered = [...alumnos];
+  document.getElementById('totalCount').textContent = alumnos.length;
+  renderTable();
+}
+
+function exportarLista() {
+  const rows = [['Apellidos','Nombres','Código','Sección','Estado','Asistencia %']];
+  alumnos.forEach(a => rows.push([a.apellidos, a.nombres, a.codigo, a.seccion, a.estado, pct(a.asist)+'%']));
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const link = document.createElement('a');
+  link.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  link.download = 'alumnos_attendqr.csv';
+  link.click();
+}
+
+// Inicializar
+renderTable();
+</script>
+</body>
+</html>

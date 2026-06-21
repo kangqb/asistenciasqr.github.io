@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AttendQR — Panel docente</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --primary: #1a3f8f;
+    --primary-light: #2856c3;
+    --accent: #e8b923;
+    --bg-dark: #0d1b3e;
+    --text-muted: #6b7ea3;
+    --border: #dde3f0;
+    --sidebar-w: 240px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; background: #f4f7ff; display: flex; min-height: 100vh; }
+
+  /* ───── SIDEBAR ───── */
+  .sidebar {
+    width: var(--sidebar-w); background: linear-gradient(180deg, #0d1b3e 0%, #1a3f8f 100%);
+    min-height: 100vh; padding: 1.5rem 1rem; display: flex; flex-direction: column;
+    position: fixed; top: 0; left: 0; z-index: 100;
+  }
+  .sidebar-logo { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 2.5rem; padding: 0 0.5rem; }
+  .logo-badge {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), #f0c93a);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 0.85rem; color: var(--bg-dark);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+  }
+  .logo-text { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 1.1rem; color: white; }
+  .logo-text span { color: var(--accent); }
+  .nav-section { font-size: 0.68rem; color: rgba(255,255,255,0.4); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 0 0.5rem; margin-bottom: 0.5rem; margin-top: 1rem; }
+  .nav-item {
+    display: flex; align-items: center; gap: 0.6rem;
+    padding: 0.65rem 0.75rem; border-radius: 10px; text-decoration: none;
+    color: rgba(255,255,255,0.65); font-size: 0.875rem; font-weight: 500;
+    transition: all 0.2s; margin-bottom: 0.2rem;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.1); color: white; }
+  .nav-item.active { background: rgba(255,255,255,0.15); color: white; font-weight: 600; }
+  .nav-icon { font-size: 1rem; width: 20px; text-align: center; }
+  .sidebar-footer { margin-top: auto; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem; }
+  .user-mini { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem; }
+  .user-avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: rgba(232,185,35,0.2); border: 1px solid rgba(232,185,35,0.4);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; font-weight: 700; color: var(--accent);
+  }
+  .user-name { color: rgba(255,255,255,0.85); font-size: 0.8rem; font-weight: 600; }
+  .user-role { color: rgba(255,255,255,0.45); font-size: 0.7rem; }
+
+  /* ───── MAIN ───── */
+  .main-content { margin-left: var(--sidebar-w); flex: 1; }
+  .top-navbar {
+    background: white; border-bottom: 1px solid var(--border);
+    padding: 1rem 2rem; display: flex; align-items: center; gap: 1rem;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .greeting { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 1.1rem; color: var(--bg-dark); }
+  .greeting-sub { font-size: 0.78rem; color: var(--text-muted); margin-top: 1px; }
+  .time-badge {
+    margin-left: auto; background: #eef2ff; color: var(--primary-light);
+    border-radius: 20px; padding: 0.3rem 0.9rem;
+    font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+
+  .content-body { padding: 2rem; }
+
+  /* ───── STATS ───── */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 2rem; }
+  .stat-card {
+    background: white; border-radius: 14px; border: 1px solid var(--border);
+    padding: 1.25rem 1.5rem; display: flex; align-items: center; gap: 1rem;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .stat-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(26,63,143,0.08); }
+  .stat-ico { width: 46px; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; flex-shrink: 0; }
+  .stat-num { font-size: 1.6rem; font-weight: 800; color: var(--bg-dark); line-height: 1; }
+  .stat-lbl { font-size: 0.75rem; color: var(--text-muted); font-weight: 500; margin-top: 3px; }
+
+  /* ───── TABS ───── */
+  .tabs-wrapper { background: white; border-radius: 14px; border: 1px solid var(--border); overflow: hidden; }
+  .tab-nav {
+    display: flex; border-bottom: 1px solid var(--border); background: #f8faff;
+    padding: 0 1.5rem; gap: 0;
+  }
+  .tab-btn {
+    padding: 0.85rem 1.25rem; font-size: 0.875rem; font-weight: 600;
+    color: var(--text-muted); border: none; background: none; cursor: pointer;
+    border-bottom: 2.5px solid transparent; margin-bottom: -1px;
+    transition: all 0.2s; white-space: nowrap; display: flex; align-items: center; gap: 0.4rem;
+  }
+  .tab-btn:hover { color: var(--primary); }
+  .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+  .tab-content { display: none; padding: 1.75rem; }
+  .tab-content.active { display: block; }
+
+  /* ───── GENERAR QR ───── */
+  .qr-layout { display: grid; grid-template-columns: 1fr 280px; gap: 1.5rem; align-items: start; }
+  .form-label { font-size: 0.83rem; font-weight: 600; color: #1a2e5a; margin-bottom: 0.4rem; display: block; }
+  .form-control, .form-select {
+    border: 1.5px solid var(--border); border-radius: 10px;
+    padding: 0.7rem 1rem; font-size: 0.9rem; color: #1a2e5a;
+    transition: all 0.2s; width: 100%; font-family: inherit;
+  }
+  .form-control:focus, .form-select:focus {
+    border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(40,86,195,0.1); outline: none;
+  }
+  .btn-gen {
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    border: none; border-radius: 10px; padding: 0.75rem 1.5rem;
+    color: white; font-weight: 700; font-size: 0.95rem; cursor: pointer;
+    transition: all 0.2s; box-shadow: 0 4px 12px rgba(26,63,143,0.3);
+  }
+  .btn-gen:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(26,63,143,0.4); }
+  .btn-secondary {
+    border: 1.5px solid var(--border); border-radius: 10px; padding: 0.7rem 1.25rem;
+    color: var(--text-muted); background: white; font-weight: 600; cursor: pointer; font-size: 0.9rem; transition: all 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--primary); color: var(--primary); }
+
+  .qr-box {
+    background: #f8faff; border: 2px dashed var(--border); border-radius: 14px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 2rem 1.5rem; min-height: 260px; text-align: center; transition: all 0.3s;
+  }
+  .qr-box.has-qr { border-style: solid; border-color: var(--primary-light); background: white; }
+  .qr-placeholder { color: var(--text-muted); font-size: 0.875rem; }
+  .qr-placeholder .icon { font-size: 3rem; margin-bottom: 0.75rem; opacity: 0.4; }
+  #qrcode { display: none; }
+  #qrcode canvas, #qrcode img { border-radius: 10px; }
+  .qr-timer {
+    display: none; background: #fde8e8; color: #9b1c1c;
+    border-radius: 8px; padding: 0.4rem 0.9rem; font-size: 0.8rem;
+    font-weight: 700; margin-top: 0.75rem; font-variant-numeric: tabular-nums;
+  }
+  .qr-info { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem; }
+  .qr-actions { display: flex; gap: 0.6rem; margin-top: 0.75rem; flex-wrap: wrap; justify-content: center; }
+  .btn-qr-action {
+    border: 1px solid var(--border); border-radius: 8px; padding: 0.4rem 0.8rem;
+    font-size: 0.78rem; font-weight: 600; color: var(--primary-light); background: white; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-qr-action:hover { background: #eef2ff; }
+
+  /* ───── LISTA ASISTENCIA ───── */
+  .attendance-header {
+    display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap;
+  }
+  .att-stat {
+    background: #f8faff; border-radius: 10px; border: 1px solid var(--border);
+    padding: 0.6rem 1rem; text-align: center; min-width: 80px;
+  }
+  .att-num { font-size: 1.3rem; font-weight: 800; line-height: 1; }
+  .att-lbl { font-size: 0.7rem; color: var(--text-muted); font-weight: 500; }
+  .search-att { position: relative; flex: 1; min-width: 200px; }
+  .search-att input {
+    width: 100%; padding: 0.55rem 1rem 0.55rem 2.2rem;
+    border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.875rem; color: #1a2e5a; transition: all 0.2s;
+  }
+  .search-att input:focus { border-color: var(--primary-light); outline: none; box-shadow: 0 0 0 3px rgba(40,86,195,0.1); }
+  .search-att .si { position: absolute; left: 0.7rem; top: 50%; transform: translateY(-50%); }
+  .btn-export-att {
+    border: 1.5px solid var(--border); border-radius: 10px; padding: 0.55rem 1rem;
+    font-size: 0.85rem; font-weight: 600; color: var(--text-muted); background: white; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-export-att:hover { border-color: var(--primary); color: var(--primary); }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead th { background: #f8faff; padding: 0.75rem 1rem; text-align: left; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border); }
+  tbody tr { border-bottom: 1px solid #f0f3fb; transition: background 0.15s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f8faff; }
+  tbody td { padding: 0.8rem 1rem; font-size: 0.875rem; color: #2a3a5e; vertical-align: middle; }
+
+  .badge-state {
+    border-radius: 20px; padding: 0.25rem 0.75rem; font-size: 0.75rem; font-weight: 700;
+  }
+  .badge-present { background: #d1f5e5; color: #0a6b3a; }
+  .badge-late { background: #fff3cd; color: #7d5900; }
+  .badge-absent { background: #fde8e8; color: #9b1c1c; }
+  .badge-pending { background: #f0f4ff; color: var(--primary-light); }
+
+  /* ───── HISTORIAL ───── */
+  .history-table th { background: #f8faff; padding: 0.75rem 1rem; text-align: left; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border); }
+  .btn-ver {
+    border: 1px solid var(--border); border-radius: 8px; padding: 0.3rem 0.8rem;
+    font-size: 0.78rem; font-weight: 600; color: var(--primary-light); background: white; cursor: pointer; transition: all 0.15s;
+  }
+  .btn-ver:hover { background: #eef2ff; }
+
+  .alert-floating {
+    position: fixed; bottom: 2rem; right: 2rem; z-index: 999;
+    background: var(--bg-dark); color: white; border-radius: 12px;
+    padding: 0.85rem 1.5rem; font-size: 0.875rem; font-weight: 600;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+    transform: translateY(100px); opacity: 0; transition: all 0.3s;
+    display: flex; align-items: center; gap: 0.6rem;
+  }
+  .alert-floating.show { transform: translateY(0); opacity: 1; }
+
+  @media (max-width: 900px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .qr-layout { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-badge">AQ</div>
+    <div class="logo-text">Attend<span>QR</span></div>
+  </div>
+  <div class="nav-section">Principal</div>
+  <a href="index.html" class="nav-item active"><span class="nav-icon">🏠</span>Dashboard</a>
+  <a href="#" class="nav-item" onclick="openTab('generar');return false"><span class="nav-icon">📱</span>Generar QR</a>
+  <div class="nav-section">Gestión</div>
+  <a href="alumnos.html" class="nav-item"><span class="nav-icon">👥</span>Alumnos</a>
+  <a href="#" class="nav-item" onclick="openTab('asistencia');return false"><span class="nav-icon">📋</span>Asistencia</a>
+  <a href="#" class="nav-item" onclick="openTab('historial');return false"><span class="nav-icon">📊</span>Reportes</a>
+  <div class="nav-section">Sistema</div>
+  <a href="#" class="nav-item"><span class="nav-icon">⚙️</span>Configuración</a>
+  <a href="login.html" class="nav-item"><span class="nav-icon">🚪</span>Cerrar sesión</a>
+  <div class="sidebar-footer">
+    <div class="user-mini">
+      <div class="user-avatar">MT</div>
+      <div>
+        <div class="user-name">María Torres</div>
+        <div class="user-role">Docente · Sistemas</div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main-content">
+  <div class="top-navbar">
+    <div>
+      <div class="greeting">Panel docente 👋</div>
+      <div class="greeting-sub">Instituto Antenor Orrego Espinoza — Semestre 2025-I</div>
+    </div>
+    <div class="time-badge" id="clockDisplay">09:00 a.m.</div>
+  </div>
+
+  <div class="content-body">
+    <!-- STATS -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-ico" style="background:#eef2ff">👨‍🎓</div>
+        <div>
+          <div class="stat-num">28</div>
+          <div class="stat-lbl">Total alumnos</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-ico" style="background:#d1f5e5">✅</div>
+        <div>
+          <div class="stat-num" style="color:#0a6b3a" id="presentesGlobal">0</div>
+          <div class="stat-lbl">Presentes hoy</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-ico" style="background:#fff3cd">🕐</div>
+        <div>
+          <div class="stat-num" style="color:#7d5900" id="tardanzasGlobal">0</div>
+          <div class="stat-lbl">Tardanzas</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-ico" style="background:#fde8e8">⚠️</div>
+        <div>
+          <div class="stat-num" style="color:#9b1c1c" id="ausentesGlobal">28</div>
+          <div class="stat-lbl">Ausentes</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs-wrapper">
+      <div class="tab-nav">
+        <button class="tab-btn active" onclick="openTab('generar')" id="tab-generar">📱 Generar QR</button>
+        <button class="tab-btn" onclick="openTab('asistencia')" id="tab-asistencia">📋 Lista de asistencia</button>
+        <button class="tab-btn" onclick="openTab('historial')" id="tab-historial">📊 Historial</button>
+      </div>
+
+      <!-- TAB 1: GENERAR QR -->
+      <div class="tab-content active" id="tab-content-generar">
+        <div class="qr-layout">
+          <div>
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label class="form-label">Curso</label>
+                <select class="form-select" id="curso">
+                  <option>Algoritmos y Estructura de Datos</option>
+                  <option>Programación Web</option>
+                  <option>Base de Datos</option>
+                  <option>Redes y Comunicaciones</option>
+                  <option>Java / Programación Orientada a Objetos</option>
+                  <option>Multimedia</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Sección / Turno</label>
+                <select class="form-select" id="seccion">
+                  <option>Sección A — Mañana</option>
+                  <option>Sección B — Tarde</option>
+                  <option>Sección C — Noche</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Tipo de sesión</label>
+                <select class="form-select" id="tipoSesion">
+                  <option>Clase teórica</option>
+                  <option>Clase práctica</option>
+                  <option>Laboratorio</option>
+                  <option>Examen parcial</option>
+                  <option>Recuperación</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Duración del QR (minutos)</label>
+                <select class="form-select" id="duracion">
+                  <option value="5">5 minutos</option>
+                  <option value="10" selected>10 minutos</option>
+                  <option value="15">15 minutos</option>
+                  <option value="20">20 minutos</option>
+                </select>
+              </div>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+              <button class="btn-gen" onclick="generarQR()">📱 Generar QR</button>
+              <button class="btn-secondary" onclick="copiarEnlace()">🔗 Copiar enlace</button>
+              <button class="btn-secondary" onclick="detenerQR()" id="btnDetener" style="display:none;color:#dc3545;border-color:#fca5a5">⏹ Detener</button>
+            </div>
+            <div class="mt-3 p-3" style="background:#f0f7ff;border-radius:10px;border:1px solid #c7dff7">
+              <p style="font-size:0.82rem;color:#1a3f8f;font-weight:600;margin-bottom:0.4rem">ℹ️ ¿Cómo funciona?</p>
+              <p style="font-size:0.8rem;color:var(--text-muted);margin:0">El QR generado contiene un token único con fecha, hora y aula. El alumno escanea desde su celular, ingresa su código y queda registrado automáticamente. El QR expira al terminar el tiempo configurado.</p>
+            </div>
+          </div>
+          <div>
+            <div class="qr-box" id="qrBox">
+              <div class="qr-placeholder" id="qrPlaceholder">
+                <div class="icon">📱</div>
+                <p>Configura la sesión y presiona<br><strong>Generar QR</strong> para empezar</p>
+              </div>
+              <div id="qrcode"></div>
+              <div class="qr-timer" id="qrTimer">⏱ 10:00</div>
+              <div class="qr-info" id="qrInfo" style="display:none"></div>
+              <div class="qr-actions" id="qrActions" style="display:none">
+                <button class="btn-qr-action" onclick="descargarQR()">⬇️ Descargar</button>
+                <button class="btn-qr-action" onclick="generarQR()">🔄 Regenerar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: LISTA DE ASISTENCIA -->
+      <div class="tab-content" id="tab-content-asistencia">
+        <div class="attendance-header">
+          <div class="att-stat">
+            <div class="att-num" style="color:#0a6b3a" id="statPresentes">0</div>
+            <div class="att-lbl">Presentes</div>
+          </div>
+          <div class="att-stat">
+            <div class="att-num" style="color:#7d5900" id="statTardanzas">0</div>
+            <div class="att-lbl">Tardanzas</div>
+          </div>
+          <div class="att-stat">
+            <div class="att-num" style="color:#9b1c1c" id="statAusentes">28</div>
+            <div class="att-lbl">Ausentes</div>
+          </div>
+          <div class="att-stat">
+            <div class="att-num" style="color:var(--primary)" id="statTotal">28</div>
+            <div class="att-lbl">Total nómina</div>
+          </div>
+          <div class="search-att">
+            <span class="si">🔍</span>
+            <input type="text" placeholder="Buscar alumno..." oninput="filtrarAsistencia(this.value)">
+          </div>
+          <button class="btn-export-att" onclick="exportarCSV()">⬇️ Exportar</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Alumno</th>
+              <th>Código</th>
+              <th>Hora registro</th>
+              <th>Estado</th>
+              <th style="text-align:right">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="asistenciaBody"></tbody>
+        </table>
+      </div>
+
+      <!-- TAB 3: HISTORIAL -->
+      <div class="tab-content" id="tab-content-historial">
+        <div class="d-flex justify-content-between align-items-center mb-3" style="flex-wrap:wrap;gap:1rem">
+          <div>
+            <div style="font-weight:700;color:var(--bg-dark);margin-bottom:0.2rem">Historial de sesiones</div>
+            <div style="font-size:0.8rem;color:var(--text-muted)">Registro de clases registradas este semestre</div>
+          </div>
+          <button class="btn-gen" onclick="generarReporteMensual()" style="font-size:0.85rem;padding:0.6rem 1.2rem">📊 Generar reporte mensual</button>
+        </div>
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Curso</th>
+              <th>Sección</th>
+              <th>Tipo</th>
+              <th>Presentes</th>
+              <th>Ausentes</th>
+              <th>% Asist.</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="historialBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST FLOTANTE -->
+<div class="alert-floating" id="toast"></div>
+
+<script>
+// ── RELOJ ──
+function updateClock() {
+  const now = new Date();
+  let h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+  const ampm = h >= 12 ? 'p.m.' : 'a.m.';
+  h = h % 12 || 12;
+  document.getElementById('clockDisplay').textContent =
+    `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')} ${ampm}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── TABS ──
+function openTab(name) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-content-' + name).classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+// ── DATOS DE ALUMNOS ──
+const alumnos = [
+  {id:1,nombre:'Quispe Mamani, Luis',codigo:'2023-0412',estado:'Pendiente',hora:'—'},
+  {id:2,nombre:'Torres Ramos, Ana',codigo:'2023-0415',estado:'Pendiente',hora:'—'},
+  {id:3,nombre:'Flores Huanca, Pedro',codigo:'2023-0418',estado:'Pendiente',hora:'—'},
+  {id:4,nombre:'Ccopa Villanueva, María',codigo:'2023-0421',estado:'Pendiente',hora:'—'},
+  {id:5,nombre:'Mamani Quispe, Carlos',codigo:'2023-0423',estado:'Pendiente',hora:'—'},
+  {id:6,nombre:'Ramos Condori, Sofía',codigo:'2023-0427',estado:'Pendiente',hora:'—'},
+  {id:7,nombre:'Huanca Poma, Jorge',codigo:'2023-0430',estado:'Pendiente',hora:'—'},
+  {id:8,nombre:'Velásquez Cruz, Diana',codigo:'2023-0433',estado:'Pendiente',hora:'—'},
+  {id:9,nombre:'Apaza Ticona, Ramiro',codigo:'2023-0436',estado:'Pendiente',hora:'—'},
+  {id:10,nombre:'Mendoza García, Lucía',codigo:'2023-0439',estado:'Pendiente',hora:'—'},
+  {id:11,nombre:'Coayla Chura, Bryan',codigo:'2023-0442',estado:'Pendiente',hora:'—'},
+  {id:12,nombre:'Flores Cahuana, Yasmin',codigo:'2023-0445',estado:'Pendiente',hora:'—'},
+];
+
+function renderAsistencia(data) {
+  const body = document.getElementById('asistenciaBody');
+  body.innerHTML = data.map((a, i) => {
+    const cls = a.estado === 'Presente' ? 'badge-present' : a.estado === 'Tardanza' ? 'badge-late' : a.estado === 'Ausente' ? 'badge-absent' : 'badge-pending';
+    return `<tr id="row-${a.id}">
+      <td style="color:var(--text-muted)">${i+1}</td>
+      <td style="font-weight:600">${a.nombre}</td>
+      <td><code style="background:#f0f4ff;padding:2px 8px;border-radius:6px;font-size:0.8rem;color:var(--primary)">${a.codigo}</code></td>
+      <td style="color:var(--text-muted)">${a.hora}</td>
+      <td><span class="badge-state ${cls}">${a.estado}</span></td>
+      <td style="text-align:right">
+        <button class="btn-ver" onclick="marcarManual(${a.id},'Presente')">✅</button>
+        <button class="btn-ver" onclick="marcarManual(${a.id},'Tardanza')">🕐</button>
+        <button class="btn-ver" onclick="marcarManual(${a.id},'Ausente')">❌</button>
+      </td>
+    </tr>`;
+  }).join('');
+  updateStats();
+}
+renderAsistencia(alumnos);
+
+function filtrarAsistencia(q) {
+  const filtered = alumnos.filter(a => a.nombre.toLowerCase().includes(q.toLowerCase()) || a.codigo.includes(q));
+  renderAsistencia(filtered);
+}
+
+function marcarManual(id, estado) {
+  const a = alumnos.find(x => x.id === id);
+  if (!a) return;
+  a.estado = estado;
+  if (estado !== 'Pendiente') {
+    const now = new Date();
+    a.hora = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  }
+  renderAsistencia(alumnos);
+  showToast(`${a.nombre} → ${estado}`);
+}
+
+function updateStats() {
+  const p = alumnos.filter(a => a.estado === 'Presente').length;
+  const t = alumnos.filter(a => a.estado === 'Tardanza').length;
+  const au = alumnos.filter(a => a.estado === 'Ausente').length;
+  ['statPresentes','presentesGlobal'].forEach(id => document.getElementById(id).textContent = p);
+  ['statTardanzas','tardanzasGlobal'].forEach(id => document.getElementById(id).textContent = t);
+  ['statAusentes','ausentesGlobal'].forEach(id => document.getElementById(id).textContent = au);
+  document.getElementById('statTotal').textContent = alumnos.length;
+}
+
+// ── HISTORIAL ──
+const historial = [
+  {fecha:'16/06/2025',curso:'Algoritmos',seccion:'Sec A',tipo:'Teórica',p:22,a:6},
+  {fecha:'14/06/2025',curso:'Java',seccion:'Sec B',tipo:'Práctica',p:25,a:3},
+  {fecha:'13/06/2025',curso:'Multimedia',seccion:'Sec A',tipo:'Lab',p:20,a:8},
+  {fecha:'12/06/2025',curso:'Algoritmos',seccion:'Sec C',tipo:'Teórica',p:18,a:10},
+  {fecha:'10/06/2025',curso:'Base de Datos',seccion:'Sec A',tipo:'Examen',p:27,a:1},
+  {fecha:'09/06/2025',curso:'Redes',seccion:'Sec B',tipo:'Teórica',p:24,a:4},
+];
+function renderHistorial() {
+  document.getElementById('historialBody').innerHTML = historial.map(h => {
+    const total = h.p + h.a;
+    const pct = Math.round((h.p / total) * 100);
+    const color = pct >= 80 ? '#0a6b3a' : pct >= 60 ? '#7d5900' : '#9b1c1c';
+    return `<tr>
+      <td>${h.fecha}</td>
+      <td style="font-weight:600">${h.curso}</td>
+      <td>${h.seccion}</td>
+      <td><span style="background:#eef2ff;color:var(--primary-light);border-radius:20px;padding:2px 10px;font-size:0.75rem;font-weight:700">${h.tipo}</span></td>
+      <td style="color:#0a6b3a;font-weight:700">${h.p}</td>
+      <td style="color:#9b1c1c;font-weight:700">${h.a}</td>
+      <td><span style="font-weight:800;color:${color}">${pct}%</span></td>
+      <td><button class="btn-ver" onclick="showToast('Abriendo detalle de sesión...')">Ver ↗</button></td>
+    </tr>`;
+  }).join('');
+}
+renderHistorial();
+
+// ── QR ──
+let qrTimer = null;
+let qrInstance = null;
+let segsLeft = 0;
+
+function generarQR() {
+  if (qrTimer) { clearInterval(qrTimer); }
+  const curso = document.getElementById('curso').value;
+  const seccion = document.getElementById('seccion').value;
+  const tipo = document.getElementById('tipoSesion').value;
+  const dur = parseInt(document.getElementById('duracion').value);
+  const token = 'TKN-' + Date.now().toString(36).toUpperCase();
+  const url = `${window.location.origin}/registro-asistencia?token=${token}&curso=${encodeURIComponent(curso)}&sec=${encodeURIComponent(seccion)}`;
+
+  // Limpiar QR anterior
+  const qrEl = document.getElementById('qrcode');
+  qrEl.innerHTML = '';
+  document.getElementById('qrPlaceholder').style.display = 'none';
+  qrEl.style.display = 'block';
+
+  qrInstance = new QRCode(qrEl, {
+    text: url, width: 200, height: 200,
+    colorDark: '#0d1b3e', colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.H
+  });
+
+  const box = document.getElementById('qrBox');
+  box.classList.add('has-qr');
+
+  const timerEl = document.getElementById('qrTimer');
+  const infoEl = document.getElementById('qrInfo');
+  const actionsEl = document.getElementById('qrActions');
+  timerEl.style.display = 'block';
+  infoEl.style.display = 'block';
+  actionsEl.style.display = 'flex';
+  document.getElementById('btnDetener').style.display = 'inline-block';
+
+  const now = new Date();
+  infoEl.textContent = `📚 ${curso} · ${seccion} · ${tipo} · ${now.toLocaleTimeString('es-PE', {hour:'2-digit',minute:'2-digit'})}`;
+
+  segsLeft = dur * 60;
+  function tick() {
+    const m = Math.floor(segsLeft / 60);
+    const s = segsLeft % 60;
+    timerEl.textContent = `⏱ ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    if (segsLeft <= 30) { timerEl.style.background = '#fde8e8'; timerEl.style.color = '#9b1c1c'; }
+    if (segsLeft <= 0) { detenerQR(); showToast('⏱ QR expirado. Genera uno nuevo.'); return; }
+    segsLeft--;
+  }
+  tick();
+  qrTimer = setInterval(tick, 1000);
+  showToast(`✅ QR generado para ${curso}`);
+  openTab('generar');
+}
+
+function detenerQR() {
+  clearInterval(qrTimer);
+  qrTimer = null;
+  document.getElementById('qrcode').innerHTML = '';
+  document.getElementById('qrcode').style.display = 'none';
+  document.getElementById('qrPlaceholder').style.display = 'block';
+  document.getElementById('qrBox').classList.remove('has-qr');
+  document.getElementById('qrTimer').style.display = 'none';
+  document.getElementById('qrInfo').style.display = 'none';
+  document.getElementById('qrActions').style.display = 'none';
+  document.getElementById('btnDetener').style.display = 'none';
+}
+
+function copiarEnlace() {
+  const text = 'https://attendqr.institutoaoe.edu.pe/asistencia?token=DEMO-' + Date.now().toString(36).toUpperCase();
+  navigator.clipboard.writeText(text).then(() => showToast('🔗 Enlace copiado al portapapeles'));
+}
+
+function descargarQR() {
+  const canvas = document.querySelector('#qrcode canvas');
+  if (!canvas) { showToast('Primero genera un QR'); return; }
+  const link = document.createElement('a');
+  link.download = 'qr-asistencia.png';
+  link.href = canvas.toDataURL();
+  link.click();
+}
+
+function generarReporteMensual() {
+  showToast('📊 Generando reporte mensual en PDF...');
+}
+
+function exportarCSV() {
+  const rows = [['#','Alumno','Código','Hora','Estado']];
+  alumnos.forEach((a, i) => rows.push([i+1, a.nombre, a.codigo, a.hora, a.estado]));
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const link = document.createElement('a');
+  link.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  link.download = 'asistencia.csv';
+  link.click();
+}
+
+// ── TOAST ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// Simular llegadas en tiempo real
+let arrivals = [3, 5, 1, 7, 2, 9, 12, 4];
+let arrIdx = 0;
+function simulateArrival() {
+  if (arrIdx >= arrivals.length) return;
+  const a = alumnos[arrivals[arrIdx] - 1];
+  if (!a) return;
+  const now = new Date();
+  a.estado = arrIdx % 5 === 0 ? 'Tardanza' : 'Presente';
+  a.hora = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  renderAsistencia(alumnos);
+  showToast(`📲 ${a.nombre} marcó asistencia`);
+  arrIdx++;
+  setTimeout(simulateArrival, 4000 + Math.random() * 3000);
+}
+</script>
+</body>
+</html>
